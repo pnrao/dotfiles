@@ -7,7 +7,6 @@
   "bar": {
     "position": "left",
     "transparent": false,
-    "centerAnchor": "",
     "layout": {
       "left": [
         {
@@ -25,21 +24,10 @@
           "id": "pnr.indicators"
         },
         {
-          "id": "omarchy.keyboard-layout"
-        },
-        {
           "id": "omarchy.system-update"
         }
       ],
       "right": [
-        {
-          "id": "pnr.clock",
-          "format": "dddd HH:mm",
-          "verticalFormat": "yy\nMM\ndd\nHH\nmm"
-        },
-        {
-          "id": "omarchy.weather"
-        },
         {
           "id": "omarchy.tray",
           "pinned": [
@@ -47,6 +35,49 @@
             "vlc"
           ],
           "hidden": []
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "pnr.clock",
+          "format": "dddd HH:mm",
+          "verticalFormat": "yy\nMM\ndd\nHH\nmm"
+        },
+        {
+          "id": "omarchy.elsewhen",
+          "cities": [
+            {
+              "name": "Bangalore",
+              "zone": "Asia/Kolkata"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai",
+              "lat": 25.07725,
+              "lon": 55.30927,
+              "region": "AE"
+            },
+            {
+              "name": "Riyadh",
+              "zone": "Asia/Riyadh",
+              "lat": 24.68773,
+              "lon": 46.72185,
+              "region": "Riyadh Region, SA"
+            },
+            {
+              "name": "Reykjavik",
+              "zone": "Atlantic/Reykjavik",
+              "lat": 64.13548,
+              "lon": -21.89541,
+              "region": "Capital Region, IS"
+            }
+          ],
+          "units": "C",
+          "hour24": true
+        },
+        {
+          "id": "omarchy.weather"
         },
         {
           "id": "omarchy.agents"
