@@ -28,42 +28,47 @@
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, "omarchy-shell shell toggle omarchy.emojis")
 
--- Close window with Alt+F4 only (default SUPER+W removed).
+-- Close windows with Alt+F4 only: every default close binding is removed.
 hl.unbind("SUPER + W")
+hl.unbind("SUPER + Q")
+hl.unbind("CTRL + ALT + DELETE")
 o.bind("ALT + F4", "Close window", hl.dsp.window.close())
 
--- SUPER+C launches WezTerm in the active terminal's cwd (replaces Universal
--- copy). Foot stays the default terminal, so SUPER+RETURN and the screensaver,
--- which doesn't support WezTerm, use foot.
-hl.unbind("SUPER + C")
-o.bind("SUPER + C", "WezTerm", { launch = 'wezterm start --cwd "$(omarchy-cmd-terminal-cwd)"' })
+-- Disable universal select-all.
+hl.unbind("SUPER + A")
 
--- Disable universal paste and cut.
+-- Disable the Quake console and its move-window binding.
+hl.unbind("SUPER + grave")
+hl.unbind("SUPER + SHIFT + grave")
+
+-- SUPER+C launches WezTerm in the active terminal's cwd (replaces Universal
+-- copy). Ghostty stays the default terminal, so SUPER+RETURN and the screensaver,
+-- which doesn't support WezTerm, use Ghostty.
+o.rebind("SUPER + C", "WezTerm", { launch = 'wezterm start --cwd "$(omarchy-cmd-terminal-cwd)"' })
+
+-- Disable universal paste.
 hl.unbind("SUPER + V")
-hl.unbind("SUPER + X")
 
 -- Ctrl+Shift+Esc launches qps (task manager).
 o.bind("CTRL + SHIFT + ESCAPE", "Task manager", "qps")
 
--- SUPER+X maximizes (fullscreen keeping the bar).
-o.bind("SUPER + X", "Maximize", hl.dsp.window.fullscreen({ mode = "maximized" }))
+-- SUPER+X maximizes (fullscreen keeping the bar) instead of universal cut.
+o.rebind("SUPER + X", "Maximize", hl.dsp.window.fullscreen({ mode = "maximized" }))
 
 -- SUPER+E opens the default file manager (the inode/directory handler), so it
 -- follows Omarchy if it ever changes from nautilus.
 o.bind("SUPER + E", "File manager", { launch = "xdg-open " .. os.getenv("HOME") })
 
 -- SUPER+SHIFT+B restarts the Omarchy shell (bar) instead of opening the browser.
-hl.unbind("SUPER + SHIFT + B")
-o.bind("SUPER + SHIFT + B", "Reload bar", "omarchy restart shell")
+o.rebind("SUPER + SHIFT + B", "Reload bar", "omarchy restart shell")
 
 -- SUPER+SHIFT+R reloads the Hyprland config.
 o.bind("SUPER + SHIFT + R", "Reload Hyprland", "hyprctl reload")
 
--- ALT+F2 also opens the apps launcher (as SUPER+ALT+SPACE does).
-o.bind("ALT + F2", "Apps menu", "omarchy-menu toggle apps")
+-- ALT+F2 also opens the apps grid (as SUPER+ALT+SPACE does).
+o.bind("ALT + F2", "Apps", "omarchy-menu toggle apps")
 
 -- SUPER+S launches Sublime Text instead of toggling the scratchpad, and the
 -- scratchpad's move-window binding is dropped too.
-hl.unbind("SUPER + S")
 hl.unbind("SUPER + ALT + S")
-o.bind("SUPER + S", "Sublime Text", "subl")
+o.rebind("SUPER + S", "Sublime Text", "subl")
