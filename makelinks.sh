@@ -45,7 +45,9 @@ if [ -d /usr/share/omarchy ]; then
     ln -sfT $thisdir/config/hypr ~/.config/hypr
 
     # Shell settings (bar layout, enabled plugins, idle) and menu extensions;
-    # the shell writes through the symlink, so bar changes land in the repo
+    # the shell writes through the symlink, so bar changes land in the repo.
+    # `omarchy bar` and `omarchy dock` replace the file instead, breaking the link;
+    # copy the live file into the repo before re-running this if that has happened
     mkdir -p ~/.config/omarchy/plugins ~/.config/omarchy/extensions
     ln -sf $thisdir/config/omarchy/shell.json ~/.config/omarchy/shell.json
     ln -sf $thisdir/config/omarchy/extensions/omarchy-menu.jsonc ~/.config/omarchy/extensions/omarchy-menu.jsonc
@@ -53,6 +55,8 @@ if [ -d /usr/share/omarchy ]; then
     # Clone of the built-in notifications plugin, showing up to 10 body lines
     # instead of 3 so multi-line WhatsApp Web messages aren't cut off
     ln -sfT $thisdir/config/omarchy/plugins/pnr.notifications ~/.config/omarchy/plugins/pnr.notifications
+    # Clone of the built-in indicators, adding one that shows what is blocking idle
+    ln -sfT $thisdir/config/omarchy/plugins/pnr.indicators ~/.config/omarchy/plugins/pnr.indicators
     # Clone of the built-in clock: vertical label shows the date in the theme accent above the time
     ln -sfT $thisdir/config/omarchy/plugins/pnr.clock ~/.config/omarchy/plugins/pnr.clock
     # Bar widget: open windows as app icons grouped by workspace, click to focus
