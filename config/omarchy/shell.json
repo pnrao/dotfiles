@@ -2,7 +2,7 @@
   "version": 1,
   "idle": {
     "screensaver": 300,
-    "lock": 420
+    "lock": 7200
   },
   "bar": {
     "position": "left",
@@ -66,11 +66,12 @@
               "region": "Riyadh Region, SA"
             },
             {
-              "name": "Reykjavik",
-              "zone": "Atlantic/Reykjavik",
-              "lat": 64.13548,
-              "lon": -21.89541,
-              "region": "Capital Region, IS"
+              "name": "UTC",
+              "zone": "Etc/UTC"
+            },
+            {
+              "name": "Central",
+              "zone": "US/Central"
             }
           ],
           "units": "C",
