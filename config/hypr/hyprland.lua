@@ -36,3 +36,7 @@ o.window({ workspace = "1", class = "^(brave-browser)$" }, { float = false })
 o.window({ workspace = "w[tv1]" }, { border_size = 0 })
 -- No border when maximized (SUPER+X) or fullscreen, even if other windows are tiled behind it
 o.window({ fullscreen = true }, { border_size = 0 })
+
+-- bin/idle-inhibit-bridge tags windows whose app holds a D-Bus screensaver inhibit
+-- (e.g. VLC while a video plays); the shell's screensaver/lock only honour Wayland inhibitors.
+o.window({ tag = "dbus-inhibit" }, { idle_inhibit = "always" })

@@ -23,6 +23,7 @@ ln -sf $thisdir/bin/start-menu.sh ~/.local/bin/start-menu
 ln -sf $thisdir/bin/typdiff-rev ~/.local/bin/typdiff-rev
 ln -sf $thisdir/bin/typdiff-watch ~/.local/bin/typdiff-watch
 ln -sf $thisdir/bin/srt2md ~/.local/bin/srt2md
+ln -sf $thisdir/bin/idle-inhibit-bridge ~/.local/bin/idle-inhibit-bridge
 
 mkdir -p ~/.config/openbox
 ln -sf $thisdir/config/openbox/rc.xml ~/.config/openbox/rc.xml

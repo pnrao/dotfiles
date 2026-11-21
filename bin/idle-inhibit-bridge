@@ -1,0 +1,177 @@
+#!/usr/bin/python3 -I
+"""Turn D-Bus screensaver inhibits into Hyprland idle inhibitors.
+
+Apps like VLC 3 block idle by calling org.freedesktop.ScreenSaver.Inhibit
+(VLC does so only while a video is playing; audio and paused video don't).
+hypridle owns that name, but the Omarchy shell's screensaver and lock only
+honour Wayland inhibitors. This watches the bus and tags the calling
+process's windows with TAG while it holds an inhibit; a Hyprland window rule
+turns the tag into idle_inhibit = "always". hypridle keeps answering the
+calls, so nothing else changes.
+"""
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+
+import gi
+
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+try:
+    gi.require_version("GLibUnix", "2.0")
+    from gi.repository import GLibUnix  # noqa: E402
+
+    signal_add = GLibUnix.signal_add
+except (ImportError, ValueError):
+    signal_add = GLib.unix_signal_add
+
+TAG = "dbus-inhibit"
+IFACE = "org.freedesktop.ScreenSaver"
+RESYNC_SECONDS = 15  # picks up windows the app opens after inhibiting
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+pending = {}  # (sender, serial) -> True, awaiting the cookie in the reply
+cookies = {}  # cookie -> sender
+pids = {}  # sender -> pid (main thread only)
+lock = threading.Lock()
+last_want = set()
+
+
+def log(*args):
+    print("idle-inhibit-bridge:", *args, file=sys.stderr, flush=True)
+
+
+def sender_pid(sender):
+    if sender not in pids:
+        try:
+            reply = bus.call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                "GetConnectionUnixProcessID", GLib.Variant("(s)", (sender,)),
+                GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, -1, None)
+            pids[sender] = reply.unpack()[0]
+        except GLib.Error:
+            return None
+    return pids[sender]
+
+
+def hypr(*args):
+    return subprocess.run(["hyprctl", *args], capture_output=True, text=True).stdout
+
+
+def set_tag(address, on):
+    hypr("dispatch", 'hl.dsp.window.tag({ tag = "%s%s", window = "address:%s" })'
+         % ("+" if on else "-", TAG, address))
+
+
+def sync(clear=False):
+    with lock:
+        senders = set() if clear else set(cookies.values())
+    for s in list(pids):
+        if s not in senders:
+            del pids[s]  # unique names are never reused, but don't grow forever
+    want = {p for s in senders if (p := sender_pid(s))}
+    global last_want
+    if want != last_want:
+        log("inhibiting pids", sorted(want) or "none")
+        last_want = want
+    try:
+        clients = json.loads(hypr("clients", "-j") or "[]")
+    except json.JSONDecodeError:
+        return True
+    for c in clients:
+        has = TAG in c.get("tags", [])
+        if has != (c.get("pid") in want):
+            set_tag(c["address"], not has)
+    return True
+
+
+def handle(kind, sender, dest, member, serial, reply_serial, body):
+    """Runs on GDBus's single worker thread, so calls are serialised."""
+    changed = False
+    if kind == Gio.DBusMessageType.METHOD_CALL and member == "Inhibit":
+        pending[(sender, serial)] = True
+    elif kind == Gio.DBusMessageType.METHOD_CALL and member == "UnInhibit":
+        changed = bool(body) and cookies.pop(body[0], None) is not None
+    elif kind == Gio.DBusMessageType.METHOD_RETURN:
+        if pending.pop((dest, reply_serial), None) and body:
+            cookies[body[0]] = dest
+            changed = True
+    elif kind == Gio.DBusMessageType.SIGNAL and member == "NameOwnerChanged":
+        name, _old, new = body
+        if not new and name.startswith(":"):
+            for k in [k for k in pending if k[0] == name]:
+                del pending[k]
+            for c in [c for c, s in cookies.items() if s == name]:
+                del cookies[c]
+                changed = True
+    return changed
+
+
+def on_message(_conn, msg, incoming):
+    if not incoming:
+        return msg
+    kind = msg.get_message_type()
+    if kind == Gio.DBusMessageType.METHOD_RETURN and (msg.get_destination(), msg.get_reply_serial()) not in pending:
+        return msg
+    body = msg.get_body()
+    body = body.unpack() if body is not None else ()
+    with lock:
+        changed = handle(kind, msg.get_sender(), msg.get_destination(), msg.get_member(),
+                         msg.get_serial(), msg.get_reply_serial(), body)
+    if changed:
+        GLib.idle_add(lambda: sync() and False)
+    # Swallow the calls we eavesdrop on: GDBus would otherwise answer them, and a
+    # monitor that sends anything gets disconnected. Let the rest through (the
+    # BecomeMonitor reply has to reach call_sync).
+    return None if kind == Gio.DBusMessageType.METHOD_CALL else msg
+
+
+def main():
+    monitor = Gio.DBusConnection.new_for_address_sync(
+        Gio.dbus_address_get_for_bus_sync(Gio.BusType.SESSION),
+        Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION)
+    monitor.add_filter(on_message)
+    rules = [
+        f"type='method_call',interface='{IFACE}',member='Inhibit'",
+        f"type='method_call',interface='{IFACE}',member='UnInhibit'",
+        "type='method_return'",
+        "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged'",
+    ]
+    monitor.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                      "org.freedesktop.DBus.Monitoring", "BecomeMonitor",
+                      GLib.Variant("(asu)", (rules, 0)), None, Gio.DBusCallFlags.NONE, -1, None)
+
+    loop = GLib.MainLoop()
+    exit_code = 0
+
+    def closed(*_):
+        nonlocal exit_code
+        log("lost the bus connection")
+        exit_code = 1
+        quit_()
+
+    monitor.connect("closed", closed)
+
+    def quit_(*_):
+        sync(clear=True)
+        loop.quit()
+        return False
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal_add(GLib.PRIORITY_DEFAULT, sig, quit_)
+    GLib.timeout_add_seconds(RESYNC_SECONDS, lambda: sync() if cookies else True)
+    sync()  # clear tags left by a previous run
+    log("watching", IFACE)
+    loop.run()
+    sys.exit(exit_code)
+
+
+if __name__ == "__main__":
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        sys.exit("idle-inhibit-bridge: not running under Hyprland")
+    main()
