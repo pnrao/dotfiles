@@ -48,6 +48,13 @@
           "id": "omarchy.elsewhen",
           "cities": [
             {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo",
+              "lat": 35.6895,
+              "lon": 139.69171,
+              "region": "JP"
+            },
+            {
               "name": "Bangalore",
               "zone": "Asia/Kolkata"
             },
@@ -98,7 +105,10 @@
         {
           "id": "omarchy.power"
         }
-      ]
+      ],
+      "centerBegin": [],
+      "centerEnd": [],
+      "tray": []
     }
   },
   "plugins": [
