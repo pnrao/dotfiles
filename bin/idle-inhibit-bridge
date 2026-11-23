@@ -8,6 +8,13 @@ honour Wayland inhibitors. This watches the bus and tags the calling
 process's windows with TAG while it holds an inhibit; a Hyprland window rule
 turns the tag into idle_inhibit = "always". hypridle keeps answering the
 calls, so nothing else changes.
+
+It also works around a Hyprland bug: when the last idle inhibitor goes away
+with no input afterwards (a video ends while you're away), ext-idle-notify
+timers never restart, so neither the screensaver nor DPMS-off ever fires.
+When no window is inhibiting any more, it re-arms them with force_idle(1),
+which counts as one second of idleness. force_idle ignores inhibitors, so it
+is only sent once none are left.
 """
 
 import json
@@ -33,13 +40,15 @@ except (ImportError, ValueError):
 TAG = "dbus-inhibit"
 IFACE = "org.freedesktop.ScreenSaver"
 RESYNC_SECONDS = 15  # picks up windows the app opens after inhibiting
+WATCH_SECONDS = 5  # how often to look for released inhibitors
 
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-pending = {}  # (sender, serial) -> True, awaiting the cookie in the reply
-cookies = {}  # cookie -> sender
+pending = {}  # (sender, serial) -> (app, reason), awaiting the cookie in the reply
+cookies = {}  # cookie -> (sender, app, reason)
 pids = {}  # sender -> pid (main thread only)
 lock = threading.Lock()
 last_want = set()
+was_inhibiting = False
 
 
 def log(*args):
@@ -70,14 +79,14 @@ def set_tag(address, on):
 
 def sync(clear=False):
     with lock:
-        senders = set() if clear else set(cookies.values())
+        senders = set() if clear else {v[0] for v in cookies.values()}
     for s in list(pids):
         if s not in senders:
             del pids[s]  # unique names are never reused, but don't grow forever
     want = {p for s in senders if (p := sender_pid(s))}
     global last_want
     if want != last_want:
-        log("inhibiting pids", sorted(want) or "none")
+        log("inhibiting windows of pids", sorted(want) or "none")
         last_want = want
     try:
         clients = json.loads(hypr("clients", "-j") or "[]")
@@ -87,6 +96,22 @@ def sync(clear=False):
         has = TAG in c.get("tags", [])
         if has != (c.get("pid") in want):
             set_tag(c["address"], not has)
+            log("tag" if not has else "untag", c.get("class"), c["address"], repr(c.get("title", "")[:60]))
+    return True
+
+
+def watch_inhibitors():
+    """Re-arm idle timers once the last window stops inhibiting (see docstring)."""
+    global was_inhibiting
+    try:
+        clients = json.loads(hypr("clients", "-j") or "[]")
+    except json.JSONDecodeError:
+        return True
+    inhibiting = [c for c in clients if c.get("inhibitingIdle")]
+    if was_inhibiting and not inhibiting:
+        hypr("dispatch", "hl.dsp.force_idle(1)")
+        log("last inhibitor released; re-armed idle timers")
+    was_inhibiting = bool(inhibiting)
     return True
 
 
@@ -94,19 +119,25 @@ def handle(kind, sender, dest, member, serial, reply_serial, body):
     """Runs on GDBus's single worker thread, so calls are serialised."""
     changed = False
     if kind == Gio.DBusMessageType.METHOD_CALL and member == "Inhibit":
-        pending[(sender, serial)] = True
+        pending[(sender, serial)] = tuple(body[:2]) if len(body) >= 2 else ("?", "?")
     elif kind == Gio.DBusMessageType.METHOD_CALL and member == "UnInhibit":
-        changed = bool(body) and cookies.pop(body[0], None) is not None
+        entry = cookies.pop(body[0], None) if body else None
+        if entry:
+            log("uninhibit", sender, "app=%r" % entry[1])
+        changed = entry is not None
     elif kind == Gio.DBusMessageType.METHOD_RETURN:
-        if pending.pop((dest, reply_serial), None) and body:
-            cookies[body[0]] = dest
+        info = pending.pop((dest, reply_serial), None)
+        if info and body:
+            cookies[body[0]] = (dest, *info)
+            log("inhibit", dest, "app=%r reason=%r" % info)
             changed = True
     elif kind == Gio.DBusMessageType.SIGNAL and member == "NameOwnerChanged":
         name, _old, new = body
         if not new and name.startswith(":"):
             for k in [k for k in pending if k[0] == name]:
                 del pending[k]
-            for c in [c for c, s in cookies.items() if s == name]:
+            for c in [c for c, v in cookies.items() if v[0] == name]:
+                log("released by disconnect", name, "app=%r" % cookies[c][1])
                 del cookies[c]
                 changed = True
     return changed
@@ -165,6 +196,7 @@ def main():
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal_add(GLib.PRIORITY_DEFAULT, sig, quit_)
     GLib.timeout_add_seconds(RESYNC_SECONDS, lambda: sync() if cookies else True)
+    GLib.timeout_add_seconds(WATCH_SECONDS, watch_inhibitors)
     sync()  # clear tags left by a previous run
     log("watching", IFACE)
     loop.run()
