@@ -1,5 +1,10 @@
 #!/bin/zsh
 
+if (( ! $+commands[asdf] )); then
+    print -u2 "asdf not found"
+    exit 1
+fi
+
 # List of plugins where all versions must remain installed
 # Add plugin names to this array as needed
 exceptions=("protonge")

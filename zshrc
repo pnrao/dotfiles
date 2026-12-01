@@ -8,7 +8,7 @@ typeset -g TIMEZSHRC=0
 if [[ "$COLORTERM" = "kmscon" ]]; then
     export COLORTERM=truecolor
 fi
-bgcolor
+(( $+commands[bgcolor] )) && bgcolor
 
 export ZSH_COMPDUMP="/tmp/${USER}.zcompdump"
 # Lines configured by zsh-newuser-install
@@ -31,7 +31,10 @@ bindkey -e
 
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Line $LINENO"
 # custom completions (must precede compinit to be picked up)
-fpath=($HOME/dotfiles/config/zsh/completions ${ASDF_DATA_DIR:-$HOME/.asdf}/completions $fpath)
+if (( $+commands[asdf] )) && [[ -d "${ASDF_DATA_DIR:-$HOME/.asdf}/completions" ]]; then
+    fpath=("${ASDF_DATA_DIR:-$HOME/.asdf}/completions" $fpath)
+fi
+fpath=($HOME/dotfiles/config/zsh/completions $fpath)
 # initialise completions with ZSH's compinit
 autoload -Uz compinit
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Line $LINENO"
@@ -41,7 +44,7 @@ compinit -C -d $ZSH_COMPDUMP
 # End of lines added by compinstall
 
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Line $LINENO"
-if [ $TERM = "xterm-kitty" ] ; then
+if [[ "$TERM" == "xterm-kitty" ]] && (( $+commands[kitty] )); then
 	kitty + complete setup zsh | source /dev/stdin
 fi
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Line $LINENO"
@@ -137,21 +140,23 @@ TIMEFMT="%J
 
 stty -ixon -ixoff || true
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Line $LINENO"
-fortune
+(( $+commands[fortune] )) && fortune
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Line $LINENO"
 
 
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Line $LINENO"
-
-# { # Load additional completions in the background after startup
-  eval "$(uv generate-shell-completion zsh)"
-  eval "$(uvx --generate-shell-completion zsh)"
-# } &!
 
 [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]] && eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 
 if (( $+commands[mise] )); then
     eval "$(mise activate zsh)"
+fi
+
+if (( $+commands[uv] )); then
+    eval "$(uv generate-shell-completion zsh)"
+fi
+if (( $+commands[uvx] )); then
+    eval "$(uvx --generate-shell-completion zsh)"
 fi
 
 if (( $+commands[zoxide] )); then
@@ -162,9 +167,6 @@ if (( $+commands[fzf] )); then
     [[ -f /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh
     [[ -f /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
 fi
-
-# cargo-installed binaries (e.g. typort)
-export PATH="$HOME/.cargo/bin:$PATH"
 
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Total load time"
 # Emit OSC 7 to notify foot of current directory (enables Ctrl+Shift+N to open in same dir)

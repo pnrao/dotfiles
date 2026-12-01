@@ -5,12 +5,12 @@
 [[ $- != *i* ]] && return
 
 # All the default Omarchy aliases and functions (starship, zoxide, fzf, mise, ...)
-source "$OMARCHY_PATH/default/bash/rc"
+[[ -n "$OMARCHY_PATH" && -r "$OMARCHY_PATH/default/bash/rc" ]] && source "$OMARCHY_PATH/default/bash/rc"
 
 if [[ "$COLORTERM" == "kmscon" ]]; then
     export COLORTERM=truecolor
 fi
-bgcolor
+command -v bgcolor >/dev/null && bgcolor
 
 HISTFILE=~/.sh_history
 HISTSIZE=100000
@@ -38,10 +38,10 @@ fi
 command -v fortune >/dev/null && fortune
 [ -f /opt/miniconda3/etc/profile.d/conda.sh ] && source /opt/miniconda3/etc/profile.d/conda.sh
 
-eval "$(uv generate-shell-completion bash)"
-eval "$(uvx --generate-shell-completion bash)"
-eval "$(typst completions bash)"
-# eval "$(asdf completion bash)"
+command -v uv >/dev/null && eval "$(uv generate-shell-completion bash)"
+command -v uvx >/dev/null && eval "$(uvx --generate-shell-completion bash)"
+command -v typst >/dev/null && eval "$(typst completions bash)"
+command -v asdf >/dev/null && eval "$(asdf completion bash)"
 
 # Emit OSC 7 to notify foot of current directory (enables Ctrl+Shift+N to open in same dir)
 function osc7_pwd() {

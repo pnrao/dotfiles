@@ -10,8 +10,10 @@ alias         cp="cp -i"
 # Enable sudo to work with alias commands
 alias      sudo="sudo "
 
-alias         ag="ag --silent"
-alias        agg="ag -g"
+if command -v ag >/dev/null; then
+	alias         ag="ag --silent"
+	alias        agg="ag -g"
+fi
 alias         rg="rg --no-messages"
 
 alias        du="/usr/bin/du -h"
@@ -33,43 +35,44 @@ alias       fdg="fd -g"
 alias     dmesg="dmesg -H"
 alias        up="uptime -p"
 alias        py="python3"
-alias       pygpu="source /opt/intel/oneapi/setvars.sh && python3"
+[ -f /opt/intel/oneapi/setvars.sh ] && alias pygpu="source /opt/intel/oneapi/setvars.sh && python3"
 alias        ip="ip -c"
 alias        jl="julia"
-alias      icat="kitty +kitten icat"
-alias         d="kitty +kitten diff"
+if command -v kitty >/dev/null; then
+	alias      icat="kitty +kitten icat"
+	alias         d="kitty +kitten diff"
+fi
 
 # CDs
 # alias      ..="cd .." # not necessary in zsh
 alias       ...="cd ../.."
 alias      ....="cd ../../.."
-alias       aur="cd /mnt/baysea/AUR/"
-alias    shared="cd /run/media/prash/shared/"
-alias    redsea="cd /mnt/redsea/"
-alias  bluewest="cd /mnt/bluewest/"
-alias      fuji="cd /mnt/fuji320/"
-alias    baysea="cd /mnt/baysea/"
+[ -d /mnt/baysea/AUR ] && alias aur="cd /mnt/baysea/AUR/"
+[ -d "/run/media/$USER/shared" ] && alias shared="cd /run/media/$USER/shared/"
+[ -d /mnt/redsea ] && alias redsea="cd /mnt/redsea/"
+[ -d /mnt/bluewest ] && alias bluewest="cd /mnt/bluewest/"
+[ -d /mnt/fuji320 ] && alias fuji="cd /mnt/fuji320/"
+[ -d /mnt/baysea ] && alias baysea="cd /mnt/baysea/"
 alias        pd="pushd"
 alias        vd="popd"
 
 # HID
-alias lap-key-detach="xinput float 13"
-alias lap-key-attach="xinput reattach 13 3"
+if command -v xinput >/dev/null; then
+	alias lap-key-detach="xinput float 13"
+	alias lap-key-attach="xinput reattach 13 3"
+fi
 
 # SSH
 alias      coli="ssh -XC prashrao@login.coli.uni-saarland.de"
 
 # Installers
-if $(uname -a|grep -a "archlinux" >/dev/null )
-then
+if command -v pacman >/dev/null; then
 alias        pm="pacman"
 alias       pmq="pacman -Q"
 alias      pmqi="pacman -Qi"
 alias      pmql="pacman -Qql"
 alias      pmqo="pacman -Qqo"
-if [[ -n $ZSH_NAME ]]; then
-	alias pmqoe="pacman -Qqo $(which $1)"
-fi
+pmqoe() { pacman -Qqo "$(command -v "$1")"; }
 alias      pmqs="pacman -Qqs"
 alias     pmqtd="pacman -Qtd"
 alias       pmu="sudo pacman -U"
@@ -78,14 +81,14 @@ alias      pmsi="pacman -Si"
 alias      pmss="pacman -Ss"
 alias       pmr="sudo pacman -Rns"
 alias      pmsu="sudo pacman -Syu"
+fi
 
+if command -v yay >/dev/null; then
 alias       yaq="yay -Q"
 alias      yaqi="yay -Qi"
 alias      yaql="yay -Qql"
 alias      yaqo="yay -Qqo"
-if [[ -n $ZSH_NAME ]]; then
-	alias yaqoe="yay -Qo $(which $1)"
-fi
+yaqoe() { yay -Qo "$(command -v "$1")"; }
 alias      yaqs="yay -Qs"
 alias     yaqqs="yay -Qqs"
 alias     yaqtd="yay -Qtd"
@@ -95,8 +98,10 @@ alias      yasi="yay -Si"
 alias      yass="yay -Ss"
 alias       yar="yay -Rns"
 alias       yan="yay -Sy && yay -Puw"
+if [ -d /mnt/baysea ]; then
 alias       ygr="[ -d /mnt/baysea/var/cache/pacman/pkg ] && yay -Syu"
 yag()         { pushd /mnt/baysea/AUR/ && yay -G $1 && popd && cd /mnt/baysea/AUR/$1; }
+fi
 fi
 
 alias     mkdir='mkdir -p'
@@ -120,7 +125,7 @@ yts() {
 	done
 }
 
-alias get-idf='. $HOME/src/esp-idf/export.sh'
+[ -f "$HOME/src/esp-idf/export.sh" ] && alias get-idf='. "$HOME/src/esp-idf/export.sh"'
 
 if [[ -n $ZSH_NAME ]]; then
 	# Suffixes
@@ -131,14 +136,20 @@ if [[ -n $ZSH_NAME ]]; then
 	alias -s     tbz="tar xjf"
 fi
 
-alias doredsea="mount /mnt/redsea && df"
-alias unredsea="umount /mnt/redsea && df"
+if [ -d /mnt/redsea ]; then
+	alias doredsea="mount /mnt/redsea && df"
+	alias unredsea="umount /mnt/redsea && df"
+fi
 
-alias doblacksea="mount /mnt/blacksea && df"
-alias unblacksea="umount /mnt/blacksea && df"
+if [ -d /mnt/blacksea ]; then
+	alias doblacksea="mount /mnt/blacksea && df"
+	alias unblacksea="umount /mnt/blacksea && df"
+fi
 
-alias dobluewest="mount /mnt/bluewest && df"
-alias unbluewest="umount /mnt/bluewest && df"
+if [ -d /mnt/bluewest ]; then
+	alias dobluewest="mount /mnt/bluewest && df"
+	alias unbluewest="umount /mnt/bluewest && df"
+fi
 
 
 man() {
@@ -153,6 +164,7 @@ man() {
 
 # ag wrapper that takes any number of words as arguments and searches for files that contain all of them
 # Mostly created by ChatGPT!
+if command -v ag >/dev/null; then
 function agn() {
     words=("$@")  # get the words passed as arguments
     ag_cmd="ag -l '${words[0]}'"  # start with the first word
@@ -162,11 +174,14 @@ function agn() {
     ag_cmd+=" | xargs ag '${words[*]// /|}'"  # search for lines that contain all words
     eval "$ag_cmd"  # execute the command
 }
+fi
 
 # Markdown viewer using pandoc and w3m
+if command -v pandoc >/dev/null && command -v w3m >/dev/null; then
 mdv() {
     pandoc "$1" -t html | w3m -T text/html
 }
+fi
 
 # restart the Omarchy shell (bar, notifications)
-alias wbr='omarchy restart shell'
+command -v omarchy >/dev/null && alias wbr='omarchy restart shell'
