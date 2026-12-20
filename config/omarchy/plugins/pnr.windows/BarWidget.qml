@@ -11,9 +11,12 @@ BarWidget {
   id: root
   moduleName: "pnr.windows"
 
+  // Filter out unmapped/early-init ghost toplevels (e.g. Hyprland emits
+  // windowtitlev2 for unmapped pre-portal dialogs like VLC's file chooser,
+  // which Quickshell keeps in Hyprland.toplevels without workspace or wayland).
   readonly property var sortedToplevels: {
-    const list = [...Hyprland.toplevels.values];
-    list.sort((a, b) => (a.workspace ? a.workspace.id : 0) - (b.workspace ? b.workspace.id : 0));
+    const list = [...Hyprland.toplevels.values].filter(t => t.workspace && t.wayland);
+    list.sort((a, b) => a.workspace.id - b.workspace.id);
     return list;
   }
 
