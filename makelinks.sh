@@ -69,6 +69,14 @@ if [ -d /usr/share/omarchy ]; then
     fi
 fi
 
+# fcitx5 TeX input method (\alpha → α); fcitx5 sets it as the default IM in
+# ~/.config/fcitx5/profile, which it rewrites itself, so that stays untracked
+if command -v libime_tabledict >/dev/null; then
+    mkdir -p ~/.local/share/fcitx5/{table,inputmethod}
+    libime_tabledict $thisdir/config/fcitx5/latex-pnr.txt ~/.local/share/fcitx5/table/latex-pnr.main.dict
+    ln -sf $thisdir/config/fcitx5/latex-pnr.conf ~/.local/share/fcitx5/inputmethod/latex-pnr.conf
+fi
+
 # Brave only uses speech-dispatcher voices with the first flag; the second shows
 # Speedreader's read-aloud button (on by default only from late 2026)
 # --test-type hides the "unsupported command-line flag" infobar the first one causes
