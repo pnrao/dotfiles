@@ -168,6 +168,9 @@ if (( $+commands[fzf] )); then
     [[ -f /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
 fi
 
+# gcloud (AUR google-cloud-cli puts it in /opt; PATH comes from /etc/profile.d)
+[[ -r /opt/google-cloud-cli/completion.zsh.inc ]] && source /opt/google-cloud-cli/completion.zsh.inc
+
 (( TIMEZSHRC )) && echo "[$(( (EPOCHREALTIME - start) * 1000 ))ms] Total load time"
 # Emit OSC 7 to notify foot of current directory (enables Ctrl+Shift+N to open in same dir)
 function osc7-pwd() {
