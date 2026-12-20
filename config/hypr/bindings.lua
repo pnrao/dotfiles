@@ -41,10 +41,9 @@ hl.unbind("SUPER + A")
 hl.unbind("SUPER + grave")
 hl.unbind("SUPER + SHIFT + grave")
 
--- SUPER+C launches WezTerm in the active terminal's cwd (replaces Universal
--- copy). Ghostty stays the default terminal, so SUPER+RETURN and the screensaver,
--- which doesn't support WezTerm, use Ghostty.
-o.rebind("SUPER + C", "WezTerm", { launch = 'wezterm start --cwd "$(omarchy-cmd-terminal-cwd)"' })
+-- SUPER+C launches the default terminal in the active terminal's cwd (replaces
+-- Universal copy).
+o.rebind("SUPER + C", "Terminal", o.launch_terminal())
 
 -- Disable universal paste.
 hl.unbind("SUPER + V")
